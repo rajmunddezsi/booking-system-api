@@ -1,12 +1,15 @@
-import { describe, beforeEach, it, expect } from "vitest";
+import { describe, beforeEach, it, expect, vi, afterEach } from "vitest";
 import { NotFoundError } from "../../errors/not-found-error.js";
 import { BookingService } from "../bookings.service.js";
 import { FakeBookingRepository } from "./fakes/fake-booking.repository.js";
 
 import type { BookingRepository } from "../bookings.repository.interface.js";
+import type { Mock } from "vitest";
 
 let repository: BookingRepository;
 let bookingService: BookingService;
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("createBooking", () => {
   beforeEach(() => {
@@ -91,6 +94,7 @@ describe("cancelBooking", () => {
     expect(cancelledBooking.status).toBe("CANCELLED");
     expect(repository.findAll()).toHaveLength(2);
     expect(repository.findById(cancelledBooking.id)?.id).toBe("booking-001");
+    expect(repository.findById("booking-001")?.status).toBe("CANCELLED");
   });
 
   it("should reject an already cancelled booking", () => {
@@ -109,5 +113,76 @@ describe("cancelBooking", () => {
       bookingService.cancelBooking("unknown-booking-id"),
     ).toThrowError(NotFoundError);
     expect(repository.findAll()).toHaveLength(2);
+  });
+});
+
+describe("createBooking interactions", () => {
+  let roomExists: Mock<(id: string) => boolean>;
+
+  beforeEach(() => {
+    repository = new FakeBookingRepository([]);
+    roomExists = vi.fn<(id: string) => boolean>().mockReturnValue(true);
+    bookingService = new BookingService(repository, roomExists);
+  });
+
+  it("should call repository insert once when booking is valid", () => {
+    const insertSpy = vi.spyOn(repository, "insert");
+    const newBookingObject = {
+      roomId: "room-101",
+      startAt: "2026-12-01T09:00:00Z",
+      endAt: "2026-12-01T10:00:00Z",
+    };
+
+    bookingService.createBooking(newBookingObject);
+
+    expect(roomExists).toHaveBeenCalledWith("room-101");
+    expect(roomExists).toHaveBeenCalledOnce();
+
+    expect(insertSpy).toHaveBeenCalledOnce();
+    expect(insertSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ...newBookingObject,
+        id: expect.any(String),
+        status: "ACTIVE",
+      }),
+    );
+  });
+
+  it("should not call repository insert when booking interval is invalid", () => {
+    const insertSpy = vi.spyOn(repository, "insert");
+    const newBookingObject = {
+      roomId: "room-101",
+      startAt: "2026-12-01T11:00:00Z",
+      endAt: "2026-12-01T10:00:00Z",
+    };
+
+    expect(() => bookingService.createBooking(newBookingObject)).toThrow(
+      expect.objectContaining({
+        statusCode: 400,
+        code: "INVALID_BOOKING_INTERVAL",
+      }),
+    );
+
+    expect(insertSpy).not.toHaveBeenCalled();
+    expect(repository.findAll()).toHaveLength(0);
+  });
+
+  it("should propagate repository error when insert fails", () => {
+    const insertSpy = vi.spyOn(repository, "insert");
+    const newBookingObject = {
+      roomId: "room-101",
+      startAt: "2026-12-01T09:00:00Z",
+      endAt: "2026-12-01T10:00:00Z",
+    };
+
+    insertSpy.mockImplementation(() => {
+      throw new Error("Database unavailable");
+    });
+
+    expect(() => bookingService.createBooking(newBookingObject)).toThrow(
+      "Database unavailable",
+    );
+    expect(insertSpy).toHaveBeenCalledOnce();
+    expect(repository.findAll()).toHaveLength(0);
   });
 });
