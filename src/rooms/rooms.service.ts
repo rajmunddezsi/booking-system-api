@@ -1,55 +1,57 @@
-import { rooms, type Room, type RoomBodyType } from "./rooms.store.js";
+import { NotFoundError } from "../errors/not-found-error.js";
 import { randomUUID } from "node:crypto";
 
-export function listRooms(): Room[] {
-  return rooms;
-}
+import type { RoomRepository } from "./rooms.repository.interface.js";
+import { type Room, type RoomBodyType } from "./rooms.store.js";
 
-export function findRoomById(id: string): Room | undefined {
-  return rooms.find((room) => room.id === id);
-}
+export class RoomService {
+  constructor(private readonly repository: RoomRepository) {}
 
-export function createRoom(input: RoomBodyType): Room {
-  const newRoom = {
-    id: `room-${randomUUID()}`,
-    name: input.name,
-    capacity: input.capacity,
-  };
-
-  rooms.push(newRoom);
-
-  return newRoom;
-}
-
-export function updateRoom(
-  id: string,
-  input: Partial<RoomBodyType>,
-): Room | undefined {
-  const foundRoom = findRoomById(id);
-
-  if (!foundRoom) {
-    return undefined;
+  listRooms(): Room[] {
+    return this.repository.findAll();
   }
 
-  if (input.name !== undefined) {
-    foundRoom.name = input.name;
+  findRoomById(id: string): Room | undefined {
+    return this.repository.findById(id);
   }
 
-  if (input.capacity !== undefined) {
-    foundRoom.capacity = input.capacity;
+  requireRoomById(id: string): Room {
+    const room = this.repository.findById(id);
+
+    if (!room) {
+      throw new NotFoundError("ROOM_NOT_FOUND", "Room not found");
+    }
+
+    return room;
   }
 
-  return foundRoom;
-}
+  createRoom(room: RoomBodyType): Room {
+    const { name, capacity } = room;
 
-export function deleteRoom(id: string): boolean {
-  const roomIndex = rooms.findIndex((room) => room.id === id);
+    const newRoom = {
+      id: `room-${randomUUID()}`,
+      name,
+      capacity,
+    };
 
-  if (roomIndex === -1) {
-    return false;
+    return this.repository.insert(newRoom);
   }
 
-  rooms.splice(roomIndex, 1);
+  updateRoom(id: string, room: Partial<RoomBodyType>): Room {
+    const updatedRoom = this.repository.update(id, room);
 
-  return true;
+    if (updatedRoom === undefined) {
+      throw new NotFoundError("ROOM_NOT_FOUND", "Room not found");
+    }
+
+    return updatedRoom;
+  }
+
+  deleteRoom(id: string): void {
+    const roomIsDeleted = this.repository.delete(id);
+
+    if (!roomIsDeleted) {
+      throw new NotFoundError("ROOM_NOT_FOUND", "Room not found");
+    }
+  }
 }
