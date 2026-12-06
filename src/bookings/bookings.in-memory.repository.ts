@@ -11,11 +11,13 @@ export class InMemoryBookingRepository implements BookingRepository {
   findById(id: string): Booking | undefined {
     return this.bookings.find((booking) => booking.id === id);
   }
+
   insert(booking: Booking): Booking {
     this.bookings.push(booking);
 
     return booking;
   }
+
   updateStatus(id: string, status: BookingStatus): Booking | undefined {
     const booking = this.findById(id);
 
