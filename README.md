@@ -6,6 +6,23 @@
 new functionality and backend engineering concepts through practical
 implementation.</sub>
 
+### AI-Assisted Development
+
+This project follows a **learning-first, AI-assisted development approach**.
+
+Claude Code is selectively used to improve development efficiency, primarily for:
+
+- Automated test generation and repetitive test scenarios
+- Boilerplate code and repetitive implementation tasks
+
+Core business logic, architectural decisions, and the initial implementation of new concepts are developed independently.
+
+All AI-generated code is manually reviewed, validated, and tested to ensure correctness, maintainability, and alignment with the project's architectural principles.
+
+> AI is used as a productivity tool, not as a substitute for engineering knowledge, critical thinking, or hands-on learning.
+
+---
+
 ### 01 — Express & Room Management
 ![Completed](https://img.shields.io/badge/COMPLETED-238636?style=flat-square)
 
@@ -13,13 +30,13 @@ Project setup, TypeScript configuration, REST API fundamentals, CRUD operations,
 routing, middleware, and runtime validation with Zod.
 
 ### 02 — Booking Management & Architecture
-![In Progress](https://img.shields.io/badge/IN_PROGRESS-1F6FEB?style=flat-square)
+![Completed](https://img.shields.io/badge/COMPLETED-238636?style=flat-square)
 
 Booking lifecycle, business logic, centralized error handling, layered architecture,
 Repository Pattern, Dependency Injection, automated testing, and SOLID principles.
 
 ### 03 — Booking Conflicts & Availability
-![Planned](https://img.shields.io/badge/PLANNED-6E7681?style=flat-square)
+![In Progress](https://img.shields.io/badge/IN_PROGRESS-1F6FEB?style=flat-square)
 
 Time interval validation, overlapping booking detection, room availability,
 date handling, race conditions, and idempotency.
@@ -66,38 +83,3 @@ CI/CD pipelines, monitoring, graceful shutdown, and deployment.
 Modules, providers, decorators, guards, pipes, interceptors,
 and the built-in dependency injection system.
 
-
-## Current Progress
-
-### Architecture & Software Design
-
-- Layered Architecture
-- Separation of Concerns
-- Repository Pattern
-- Service Layer Pattern
-- Constructor-based Dependency Injection
-- Interface-based abstractions
-- Class-based services and repositories
-- Feature-based project structure
-- Centralized error handling with custom error classes
-
-### Implemented Features
-
-- Room management with full CRUD operations
-- Booking creation and retrieval
-- Booking cancellation and state management
-- Room existence and booking interval validation
-- Runtime request validation with Zod
-- Consistent API responses and HTTP status codes
-- In-memory data storage through repository abstractions
-- Health check endpoint
-
-### Automated Testing
-
-- Unit testing with Vitest
-- API integration testing with Supertest
-- Isolated repository and service instances
-- Test doubles: fakes, stubs, mocks, and spies
-- Business logic and repository state verification
-- Dependency interaction testing
-- Error propagation and failure scenario testing
