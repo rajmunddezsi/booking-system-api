@@ -186,3 +186,148 @@ describe("createBooking interactions", () => {
     expect(repository.findAll()).toHaveLength(0);
   });
 });
+
+describe("createBooking conflict detection", () => {
+  beforeEach(() => {
+    repository = new FakeBookingRepository([
+      {
+        id: "booking-001",
+        roomId: "room-101",
+        startAt: "2026-12-01T09:00:00Z",
+        endAt: "2026-12-01T10:00:00Z",
+        status: "ACTIVE",
+      },
+      {
+        id: "booking-002",
+        roomId: "room-101",
+        startAt: "2026-12-01T12:00:00Z",
+        endAt: "2026-12-01T13:00:00Z",
+        status: "CANCELLED",
+      },
+    ]);
+
+    bookingService = new BookingService(
+      repository,
+      (id: string) => id === "room-101" || id === "room-102",
+    );
+  });
+
+  it("should reject a booking that overlaps an active booking in the same room", () => {
+    const input = {
+      roomId: "room-101",
+      startAt: "2026-12-01T09:30:00Z",
+      endAt: "2026-12-01T10:30:00Z",
+    };
+
+    expect(() => bookingService.createBooking(input)).toThrow(
+      expect.objectContaining({
+        statusCode: 409,
+        code: "BOOKING_CONFLICT",
+      }),
+    );
+    expect(repository.findAll()).toHaveLength(2);
+  });
+
+  it("should not call repository insert when a conflict exists", () => {
+    const insertSpy = vi.spyOn(repository, "insert");
+    const input = {
+      roomId: "room-101",
+      startAt: "2026-12-01T09:30:00Z",
+      endAt: "2026-12-01T10:30:00Z",
+    };
+
+    expect(() => bookingService.createBooking(input)).toThrow(
+      expect.objectContaining({ code: "BOOKING_CONFLICT" }),
+    );
+    expect(insertSpy).not.toHaveBeenCalled();
+  });
+
+  it("should allow an overlapping booking in a different room", () => {
+    const newBooking = bookingService.createBooking({
+      roomId: "room-102",
+      startAt: "2026-12-01T09:30:00Z",
+      endAt: "2026-12-01T10:30:00Z",
+    });
+
+    expect(newBooking.roomId).toBe("room-102");
+    expect(newBooking.status).toBe("ACTIVE");
+    expect(repository.findAll()).toHaveLength(3);
+  });
+
+  it("should allow a booking that overlaps a cancelled booking", () => {
+    const newBooking = bookingService.createBooking({
+      roomId: "room-101",
+      startAt: "2026-12-01T12:30:00Z",
+      endAt: "2026-12-01T13:30:00Z",
+    });
+
+    expect(newBooking.status).toBe("ACTIVE");
+    expect(repository.findAll()).toHaveLength(3);
+  });
+
+  it.each([
+    {
+      description: "ends when the existing booking starts",
+      startAt: "2026-12-01T08:00:00Z",
+      endAt: "2026-12-01T09:00:00Z",
+    },
+    {
+      description: "starts when the existing booking ends",
+      startAt: "2026-12-01T10:00:00Z",
+      endAt: "2026-12-01T11:00:00Z",
+    },
+  ])(
+    "should allow an adjacent booking that $description",
+    ({ startAt, endAt }) => {
+      const newBooking = bookingService.createBooking({
+        roomId: "room-101",
+        startAt,
+        endAt,
+      });
+
+      expect(newBooking.status).toBe("ACTIVE");
+      expect(repository.findAll()).toHaveLength(3);
+    },
+  );
+
+  it("should reject an interval with identical start and end times", () => {
+    const insertSpy = vi.spyOn(repository, "insert");
+
+    expect(() =>
+      bookingService.createBooking({
+        roomId: "room-101",
+        startAt: "2026-12-01T15:00:00Z",
+        endAt: "2026-12-01T15:00:00Z",
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        statusCode: 400,
+        code: "INVALID_BOOKING_INTERVAL",
+      }),
+    );
+    expect(insertSpy).not.toHaveBeenCalled();
+    expect(repository.findAll()).toHaveLength(2);
+  });
+
+  it.each([
+    { startAt: "not-a-date", endAt: "2026-12-01T16:00:00Z" },
+    { startAt: "2026-12-01T15:00:00Z", endAt: "not-a-date" },
+    { startAt: "not-a-date", endAt: "also-not-a-date" },
+  ])(
+    "should reject invalid dates (startAt: $startAt, endAt: $endAt)",
+    ({ startAt, endAt }) => {
+      const insertSpy = vi.spyOn(repository, "insert");
+
+      expect(() =>
+        bookingService.createBooking({ roomId: "room-101", startAt, endAt }),
+      ).toThrow(
+        expect.objectContaining({
+          statusCode: 400,
+          code: "INVALID_BOOKING_INTERVAL",
+        }),
+      );
+      expect(insertSpy).not.toHaveBeenCalled();
+      expect(repository.findAll()).toHaveLength(2);
+    },
+  );
+});

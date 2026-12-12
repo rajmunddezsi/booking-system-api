@@ -5,4 +5,9 @@ export interface BookingRepository {
   findById: (id: string) => Booking | undefined;
   insert: (booking: Booking) => Booking;
   updateStatus: (id: string, status: BookingStatus) => Booking | undefined;
+  findConflictingBooking: (
+    roomId: string,
+    startDate: Date,
+    endDate: Date,
+  ) => Booking | undefined;
 }

@@ -32,18 +32,39 @@ export class BookingService {
 
   createBooking(input: CreateBookingInput): Booking {
     const { roomId, startAt, endAt } = input;
-    const startTime = new Date(startAt).getTime();
-    const endTime = new Date(endAt).getTime();
+    
+    const startDate = new Date(startAt);
+    const endDate = new Date(endAt);
+    const startTime = startDate.getTime();
+    const endTime = endDate.getTime();
 
     if (!this.roomExists(roomId)) {
       throw new NotFoundError("ROOM_NOT_FOUND", "Room not found");
     }
 
-    if (startTime >= endTime) {
+    if (
+      Number.isNaN(startTime) ||
+      Number.isNaN(endTime) ||
+      startTime >= endTime
+    ) {
       throw new AppError(
         400,
         "INVALID_BOOKING_INTERVAL",
         "Invalid booking interval",
+      );
+    }
+
+    const conflictingBooking = this.repository.findConflictingBooking(
+      roomId,
+      startDate,
+      endDate,
+    );
+
+    if (conflictingBooking !== undefined) {
+      throw new AppError(
+        409,
+        "BOOKING_CONFLICT",
+        "Room is already booked for the selected time interval",
       );
     }
 
