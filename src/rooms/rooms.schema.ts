@@ -10,3 +10,10 @@ export const updateRoomSchema = createRoomSchema
   .refine((schema) => Object.keys(schema).length > 0, {
     message: "At least one field is required",
   });
+
+export const roomAvailabilityQuerySchema = z.strictObject({
+  startAt: z.iso.datetime(),
+  endAt: z.iso.datetime(),
+});
+
+export type RoomAvailabilityQuery = z.infer<typeof roomAvailabilityQuerySchema>;
