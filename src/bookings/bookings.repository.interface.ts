@@ -10,4 +10,5 @@ export interface BookingRepository {
     startDate: Date,
     endDate: Date,
   ) => Booking | undefined;
+  findOccupiedRoomIds: (startDate: Date, endDate: Date) => string[];
 }

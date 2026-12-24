@@ -1,6 +1,6 @@
 import type { BookingRepository } from "./bookings.repository.interface.js";
 import type { Booking, BookingStatus } from "./bookings.store.js";
-import { overlaps } from "./bookings.time.js";
+import { overlaps, type TimeInterval } from "./bookings.time.js";
 
 export class InMemoryBookingRepository implements BookingRepository {
   constructor(private readonly bookings: Booking[]) {}
@@ -52,5 +52,30 @@ export class InMemoryBookingRepository implements BookingRepository {
         { start: startB, end: endB },
       );
     });
+  }
+
+  findOccupiedRoomIds(startDate: Date, endDate: Date): string[] {
+    const occupiedRoomIds = new Set<string>();
+    const requestedInterval: TimeInterval = {
+      start: startDate.getTime(),
+      end: endDate.getTime(),
+    };
+
+    this.findAll().forEach((booking) => {
+      if (booking.status !== "ACTIVE") {
+        return;
+      }
+
+      const bookingInterval: TimeInterval = {
+        start: new Date(booking.startAt).getTime(),
+        end: new Date(booking.endAt).getTime(),
+      };
+
+      if (overlaps(requestedInterval, bookingInterval)) {
+        occupiedRoomIds.add(booking.roomId);
+      }
+    });
+
+    return [...occupiedRoomIds];
   }
 }

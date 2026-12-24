@@ -1,8 +1,13 @@
-import { createRoomSchema, updateRoomSchema } from "./rooms.schema.js";
+import {
+  createRoomSchema,
+  roomAvailabilityQuerySchema,
+  updateRoomSchema,
+} from "./rooms.schema.js";
 import { roomService } from "./rooms.service.instance.js";
 import { AppError } from "../errors/app-error.js";
 
 import type { Request, Response } from "express";
+import { roomAvailabilityService } from "./rooms.availability.service.instance.js";
 
 type RoomParams = {
   id: string;
@@ -57,4 +62,20 @@ export function deleteRoom(req: Request<RoomParams>, res: Response) {
   roomService.deleteRoom(roomId);
 
   res.status(204).end();
+}
+
+export function getAvailableRooms(req: Request, res: Response) {
+  const validatedQuery = roomAvailabilityQuerySchema.safeParse(req.query);
+
+  if (!validatedQuery.success) {
+    throw new AppError(400, "VALIDATION_ERROR", "Invalid availability query");
+  }
+
+  const availableRooms = roomAvailabilityService.listAvailableRooms(
+    validatedQuery.data,
+  );
+
+  res.status(200).json({
+    data: availableRooms,
+  });
 }
